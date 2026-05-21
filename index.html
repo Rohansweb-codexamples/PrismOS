@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>prismOS - Mini Web OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #050816;
+      --bg-alt: #0b1020;
+      --accent: #6c5ce7;
+      --accent-soft: rgba(108, 92, 231, 0.2);
+      --accent-strong: rgba(108, 92, 231, 0.7);
+      --text: #f5f6fa;
+      --text-soft: #dcdde1;
+      --danger: #e84118;
+      --success: #00b894;
+      --border: #2f3640;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+      --radius: 10px;
+      --transition: 0.2s ease;
+      --taskbar-height: 42px;
+      --window-header-height: 32px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1b1f3b 0, #050816 55%, #02030a 100%);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #boot-screen,
+    #desktop {
+      position: fixed;
+      inset: 0;
+    }
+
+    /* Boot / setup screen */
+
+    #boot-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #1b1f3b 0, #050816 55%, #02030a 100%);
+      flex-direction: column;
+      gap: 24px;
+      z-index: 9999;
+    }
+
+    .boot-card {
+      background: rgba(5, 8, 22, 0.9);
+      border-radius: 18px;
+      padding: 28px 32px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: var(--shadow);
+      max-width: 420px;
+      width: 90%;
+      text-align: center;
+      backdrop-filter: blur(18px);
+    }
+
+    .boot-logo {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      background: linear-gradient(120deg, #6c5ce7, #00cec9, #fd79a8);
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .boot-sub {
+      font-size: 13px;
+      color: var(--text-soft);
+      margin-bottom: 18px;
+    }
+
+    .boot-progress {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .boot-progress-inner {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #6c5ce7, #00cec9, #fd79a8);
+      transition: width 0.2s linear;
+    }
+
+    .boot-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-soft);
+      opacity: 0.8;
+    }
+
+    .boot-btn {
+      margin-top: 18px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(108, 92, 231, 0.12);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background var(--transition), transform var(--transition),
+        box-shadow var(--transition), border-color var(--transition);
+    }
+
+    .boot-btn span {
+      font-size: 16px;
+    }
+
+    .boot-btn:hover {
+      background: rgba(108, 92, 231, 0.3);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .boot-meta {
+      font-size: 11px;
+      color: var(--text-soft);
+      opacity: 0.7;
+      margin-top: 6px;
+    }
+
+    /* Desktop */
+
+    #desktop {
+      display: none;
+      background: transparent;
+    }
+
+    .desktop-wallpaper {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(108, 92, 231, 0.18) 0, transparent 55%),
+        radial-gradient(circle at 90% 0%, rgba(0, 206, 201, 0.18) 0, transparent 55%),
+        radial-gradient(circle at 50% 100%, rgba(253, 121, 168, 0.18) 0, transparent 55%);
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    .desktop-icons {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 1;
+    }
+
+    .desktop-icon {
+      width: 70px;
+      padding: 6px 4px 4px;
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: background var(--transition), transform var(--transition),
+        box-shadow var(--transition);
+      color: var(--text-soft);
+      font-size: 11px;
+      backdrop-filter: blur(10px);
+      background: rgba(5, 8, 22, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .desktop-icon:hover {
+      background: rgba(108, 92, 231, 0.25);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      color: var(--text);
+    }
+
+    .desktop-icon-emoji {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    /* Taskbar */
+
+    .taskbar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--taskbar-height);
+      background: rgba(5, 8, 22, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      z-index: 1000;
+      backdrop-filter: blur(18px);
+    }
+
+    .taskbar-left,
+    .taskbar-center,
+    .taskbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .taskbar-logo {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(120deg, #6c5ce7, #00cec9);
+      color: #050816;
+      cursor: default;
+    }
+
+    .taskbar-btn {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(11, 16, 32, 0.9);
+      color: var(--text-soft);
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background var(--transition), transform var(--transition),
+        border-color var(--transition), color var(--transition);
+    }
+
+    .taskbar-btn span {
+      font-size: 14px;
+    }
+
+    .taskbar-btn:hover {
+      background: rgba(108, 92, 231, 0.3);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+
+    .taskbar-clock {
+      font-size: 11px;
+      color: var(--text-soft);
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(11, 16, 32, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .taskbar-apps {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .taskbar-app-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-soft);
+      cursor: pointer;
+      max-width: 120px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background var(--transition), border-color var(--transition),
+        color var(--transition), transform var(--transition);
+    }
+
+    .taskbar-app-pill.active {
+      background: rgba(108, 92, 231, 0.4);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: var(--text);
+    }
+
+    .taskbar-app-pill:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Windows */
+
+    .window {
+      position: absolute;
+      min-width: 320px;
+      min-height: 220px;
+      max-width: 90vw;
+      max-height: calc(100vh - var(--taskbar-height) - 20px);
+      background: rgba(5, 8, 22, 0.96);
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      backdrop-filter: blur(18px);
+    }
+
+    .window-header {
+      height: var(--window-header-height);
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      gap: 6px;
+      background: linear-gradient(90deg, rgba(108, 92, 231, 0.4), rgba(5, 8, 22, 0.96));
+      cursor: move;
+      flex-shrink: 0;
+    }
+
+    .window-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-right: 4px;
+    }
+
+    .window-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(0, 0, 0, 0.4);
+    }
+
+    .window-dot.close {
+      background: #ff5f57;
+    }
+
+    .window-dot.min {
+      background: #febc2e;
+    }
+
+    .window-dot.max {
+      background: #28c840;
+    }
+
+    .window-title {
+      font-size: 12px;
+      color: var(--text-soft);
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .window-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .window-action-btn {
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 2px 6px;
+      transition: background var(--transition), color var(--transition),
+        transform var(--transition);
+    }
+
+    .window-action-btn:hover {
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--text);
+      transform: translateY(-0.5px);
+    }
+
+    .window-body {
+      flex: 1;
+      padding: 8px;
+      overflow: auto;
+      font-size: 13px;
+      color: var(--text-soft);
+      background: radial-gradient(circle at top left, rgba(108, 92, 231, 0.12) 0, transparent 55%),
+        radial-gradient(circle at bottom right, rgba(0, 206, 201, 0.12) 0, transparent 55%);
+    }
+
+    .window-resize-handle {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 14px;
+      height: 14px;
+      cursor: se-resize;
+      background: linear-gradient(135deg, transparent 0, transparent 40%, rgba(255, 255, 255, 0.4) 40%, rgba(255, 255, 255, 0.4) 60%, transparent 60%, transparent 100%);
+      opacity: 0.4;
+    }
+
+    .window-footer {
+      padding: 4px 8px;
+      font-size: 11px;
+      color: var(--text-soft);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(5, 8, 22, 0.96);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-soft);
+    }
+
+    /* App specific */
+
+    /* Terminal */
+
+    .terminal {
+      background: #050816;
+      border-radius: 8px;
+      padding: 6px;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 12px;
+      color: #00ff9d;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .terminal-output {
+      flex: 1;
+      overflow-y: auto;
+      margin-bottom: 4px;
+      white-space: pre-wrap;
+    }
+
+    .terminal-line {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .terminal-prompt {
+      color: #00b894;
+    }
+
+    .terminal-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #00ff9d;
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    /* Notepad */
+
+    .notepad-toolbar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .btn {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(11, 16, 32, 0.9);
+      color: var(--text-soft);
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background var(--transition), transform var(--transition),
+        border-color var(--transition), color var(--transition);
+    }
+
+    .btn:hover {
+      background: rgba(108, 92, 231, 0.3);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+
+    .notepad-textarea {
+      width: 100%;
+      height: calc(100% - 32px);
+      resize: none;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(5, 8, 22, 0.9);
+      color: var(--text);
+      padding: 8px;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 13px;
+      outline: none;
+    }
+
+    /* File explorer */
+
+    .explorer-layout {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 8px;
+      height: 100%;
+    }
+
+    .explorer-sidebar {
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(5, 8, 22, 0.9);
+      padding: 6px;
+      font-size: 12px;
+    }
+
+    .explorer-sidebar-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+
+    .explorer-sidebar-item {
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-soft);
+      transition: background var(--transition), color var(--transition);
+    }
+
+    .explorer-sidebar-item span {
+      font-size: 14px;
+    }
+
+    .explorer-sidebar-item.active,
+    .explorer-sidebar-item:hover {
+      background: rgba(108, 92, 231, 0.3);
+      color: var(--text);
+    }
+
+    .explorer-main {
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(5, 8, 22, 0.9);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .explorer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-size: 11px;
+    }
+
+    .explorer-path {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(11, 16, 32, 0.9);
+      color: var(--text-soft);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .explorer-grid {
+      flex: 1;
+      overflow: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px;
+      padding: 4px;
+    }
+
+    .explorer-item {
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(11, 16, 32, 0.9);
+      padding: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background var(--transition), border-color var(--transition),
+        transform var(--transition), box-shadow var(--transition);
+    }
+
+    .explorer-item:hover {
+      background: rgba(108, 92, 231, 0.3);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .explorer-item-icon {
+      font-size: 20px;
+    }
+
+    .explorer-item-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .explorer-item-meta {
+      font-size: 10px;
+      color: var(--text-soft);
+      opacity: 0.8;
+    }
+
+    /* Media player */
+
+    .media-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 8px;
+      height: 100%;
+    }
+
+    .media-main,
+    .media-side {
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(5, 8, 22, 0.9);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .media-main video,
+    .media-main audio {
+      width: 100%;
+      border-radius: 8px;
+      background: #000;
+      margin-bottom: 6px;
+    }
+
+    .media-drop {
+      flex: 1;
+      border-radius: 8px;
+      border: 1px dashed rgba(255, 255, 255, 0.25);
+      background: rgba(11, 16, 32, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 11px;
+      padding: 8px;
+      color: var(--text-soft);
+    }
+
+    .media-playlist {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+    }
+
+    .media-item {
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(11, 16, 32, 0.9);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      transition: background var(--transition), border-color var(--transition),
+        transform var(--transition);
+    }
+
+    .media-item.active {
+      background: rgba(108, 92, 231, 0.4);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .media-item:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Browser */
+
+    .browser-layout {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 6px;
+    }
+
+    .browser-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .browser-url {
+      flex: 1;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(11, 16, 32, 0.9);
+      color: var(--text);
+      padding: 4px 8px;
+      font-size: 11px;
+      outline: none;
+    }
+
+    .browser-iframe {
+      flex: 1;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #000;
+      overflow: hidden;
+    }
+
+    .browser-iframe iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Setup / system info */
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 8px;
+      height: 100%;
+    }
+
+    .setup-card {
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(5, 8, 22, 0.9);
+      padding: 8px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .setup-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-soft);
+    }
+
+    .setup-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .setup-row span:first-child {
+      opacity: 0.8;
+    }
+
+    .setup-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .setup-badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--success);
+    }
+
+    .setup-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    /* File upload app */
+
+    .upload-layout {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 6px;
+    }
+
+    .upload-drop {
+      flex: 1;
+      border-radius: 10px;
+      border: 1px dashed rgba(255, 255, 255, 0.25);
+      background: rgba(5, 8, 22, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .upload-list {
+      max-height: 120px;
+      overflow: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(5, 8, 22, 0.9);
+      padding: 6px;
+      font-size: 11px;
+    }
+
+    .upload-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .upload-item:last-child {
+      border-bottom: none;
+    }
+
+    .upload-item-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Small screens */
+
+    @media (max-width: 720px) {
+      .explorer-layout,
+      .media-layout,
+      .setup-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .window {
+        min-width: 260px;
+      }
+
+      .desktop-icons {
+        flex-direction: row;
+        flex-wrap: wrap;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Boot / setup screen -->
+  <div id="boot-screen">
+    <div class="boot-card">
+      <div class="boot-logo">prismOS</div>
+      <div class="boot-sub">Minimal web desktop, all in a single HTML file.</div>
+      <div class="boot-progress">
+        <div class="boot-progress-inner" id="boot-progress-inner"></div>
+      </div>
+      <div class="boot-label" id="boot-label">Preparing environment…</div>
+      <button class="boot-btn" id="boot-btn">
+        <span>▶</span>
+        Launch prismOS
+      </button>
+      <div class="boot-meta">
+        Single-file build • HTML + CSS + JS in one • Ideal for GitHub demos
+      </div>
+    </div>
+  </div>
+
+  <!-- Desktop -->
+  <div id="desktop">
+    <div class="desktop-wallpaper"></div>
+
+    <div class="desktop-icons">
+      <div class="desktop-icon" data-app="setup">
+        <div class="desktop-icon-emoji">⚙️</div>
+        <div>Setup</div>
+      </div>
+      <div class="desktop-icon" data-app="terminal">
+        <div class="desktop-icon-emoji">💻</div>
+        <div>Terminal</div>
+      </div>
+      <div class="desktop-icon" data-app="explorer">
+        <div class="desktop-icon-emoji">🗂️</div>
+        <div>Files</div>
+      </div>
+      <div class="desktop-icon" data-app="upload">
+        <div class="desktop-icon-emoji">📤</div>
+        <div>Upload</div>
+      </div>
+      <div class="desktop-icon" data-app="media">
+        <div class="desktop-icon-emoji">🎬</div>
+        <div>Media</div>
+      </div>
+      <div class="desktop-icon" data-app="notepad">
+        <div class="desktop-icon-emoji">📝</div>
+        <div>Notepad</div>
+      </div>
+      <div class="desktop-icon" data-app="browser">
+        <div class="desktop-icon-emoji">🌐</div>
+        <div>Browser</div>
+      </div>
+    </div>
+
+    <!-- Taskbar -->
+    <div class="taskbar">
+      <div class="taskbar-left">
+        <div class="taskbar-logo">PRISM</div>
+        <button class="taskbar-btn" id="btn-show-setup">
+          <span>⚙️</span> System
+        </button>
+      </div>
+      <div class="taskbar-center">
+        <div class="taskbar-apps" id="taskbar-apps"></div>
+      </div>
+      <div class="taskbar-right">
+        <button class="taskbar-btn" id="btn-new-terminal">
+          <span>💻</span> Terminal
+        </button>
+        <div class="taskbar-clock" id="taskbar-clock"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Basic window manager for prismOS
+    (function () {
+      const desktop = document.getElementById("desktop");
+      const bootScreen = document.getElementById("boot-screen");
+      const bootBtn = document.getElementById("boot-btn");
+      const bootProgressInner = document.getElementById("boot-progress-inner");
+      const bootLabel = document.getElementById("boot-label");
+      const taskbarApps = document.getElementById("taskbar-apps");
+      const clockEl = document.getElementById("taskbar-clock");
+
+      let zIndexCounter = 10;
+      let windowIdCounter = 0;
+      const windows = new Map(); // id -> {el, appId, title}
+
+      // Boot logic
+      let bootProgress = 0;
+      let bootInterval = null;
+
+      function startBootAnimation() {
+        if (bootInterval) return;
+        bootInterval = setInterval(() => {
+          bootProgress = Math.min(100, bootProgress + Math.random() * 8);
+          bootProgressInner.style.width = bootProgress + "%";
+          if (bootProgress < 30) {
+            bootLabel.textContent = "Preparing environment…";
+          } else if (bootProgress < 60) {
+            bootLabel.textContent = "Loading apps…";
+          } else if (bootProgress < 90) {
+            bootLabel.textContent = "Optimising single-file build…";
+          } else {
+            bootLabel.textContent = "Ready to launch prismOS";
+          }
+          if (bootProgress >= 100) {
+            clearInterval(bootInterval);
+            bootInterval = null;
+          }
+        }, 160);
+      }
+
+      startBootAnimation();
+
+      bootBtn.addEventListener("click", () => {
+        bootProgress = 100;
+        bootProgressInner.style.width = "100%";
+        bootLabel.textContent = "Launching desktop…";
+        setTimeout(() => {
+          bootScreen.style.display = "none";
+          desktop.style.display = "block";
+          openApp("setup");
+          updateClock();
+        }, 500);
+      });
+
+      // Clock
+      function updateClock() {
+        const now = new Date();
+        const time = now.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        const date = now.toLocaleDateString([], {
+          day: "2-digit",
+          month: "short",
+        });
+        clockEl.textContent = `${date} • ${time}`;
+      }
+      setInterval(updateClock, 1000);
+
+      // Window creation
+      function createWindow(appId, options = {}) {
+        const id = "win-" + ++windowIdCounter;
+        const title = options.title || getAppTitle(appId);
+        const width = options.width || 520;
+        const height = options.height || 320;
+        const left = options.left ?? 80 + (windowIdCounter * 20) % 200;
+        const top = options.top ?? 60 + (windowIdCounter * 20) % 120;
+
+        const win = document.createElement("div");
+        win.className = "window";
+        win.style.width = width + "px";
+        win.style.height = height + "px";
+        win.style.left = left + "px";
+        win.style.top = top + "px";
+        win.style.zIndex = ++zIndexCounter;
+        win.dataset.id = id;
+        win.dataset.appId = appId;
+
+        win.innerHTML = `
+          <div class="window-header">
+            <div class="window-dots">
+              <div class="window-dot close" data-action="close"></div>
+              <div class="window-dot min" data-action="minimize"></div>
+              <div class="window-dot max" data-action="maximize"></div>
+            </div>
+            <div class="window-title">${title}</div>
+            <div class="window-actions">
+              <button class="window-action-btn" data-action="pin">📌</button>
+            </div>
+          </div>
+          <div class="window-body"></div>
+          <div class="window-footer">
+            <div class="pill">APP • ${appId}</div>
+            <div class="window-status"></div>
+          </div>
+          <div class="window-resize-handle"></div>
+        `;
+
+        document.body.appendChild(win);
+
+        const body = win.querySelector(".window-body");
+        const status = win.querySelector(".window-status");
+
+        initWindowDrag(win);
+        initWindowResize(win);
+        initWindowControls(win);
+        initApp(appId, body, status, win);
+
+        windows.set(id, { el: win, appId, title });
+        addTaskbarEntry(id, title);
+
+        focusWindow(win);
+        return win;
+      }
+
+      function getAppTitle(appId) {
+        switch (appId) {
+          case "setup":
+            return "System Setup & Info";
+          case "terminal":
+            return "Terminal";
+          case "explorer":
+            return "File Explorer";
+          case "upload":
+            return "File Upload Center";
+          case "media":
+            return "Media Player";
+          case "notepad":
+            return "Notepad";
+          case "browser":
+            return "Web Browser";
+          default:
+            return "prismOS App";
+        }
+      }
+
+      function focusWindow(win) {
+        zIndexCounter++;
+        win.style.zIndex = zIndexCounter;
+        // highlight taskbar entry
+        const id = win.dataset.id;
+        document
+          .querySelectorAll(".taskbar-app-pill")
+          .forEach((pill) => pill.classList.remove("active"));
+        const pill = document.querySelector(`.taskbar-app-pill[data-id="${id}"]`);
+        if (pill) pill.classList.add("active");
+      }
+
+      function closeWindow(win) {
+        const id = win.dataset.id;
+        windows.delete(id);
+        const pill = document.querySelector(`.taskbar-app-pill[data-id="${id}"]`);
+        if (pill) pill.remove();
+        win.remove();
+      }
+
+      function minimizeWindow(win) {
+        win.style.display = "none";
+        const id = win.dataset.id;
+        const pill = document.querySelector(`.taskbar-app-pill[data-id="${id}"]`);
+        if (pill) pill.classList.remove("active");
+      }
+
+      function maximizeWindow(win) {
+        const isMax = win.dataset.maximized === "true";
+        if (!isMax) {
+          win.dataset.prevLeft = win.style.left;
+          win.dataset.prevTop = win.style.top;
+          win.dataset.prevWidth = win.style.width;
+          win.dataset.prevHeight = win.style.height;
+          win.style.left = "10px";
+          win.style.top = "10px";
+          win.style.width = "calc(100vw - 20px)";
+          win.style.height = `calc(100vh - ${parseInt(
+            getComputedStyle(document.documentElement).getPropertyValue(
+              "--taskbar-height"
+            )
+          ) + 20}px)`;
+          win.dataset.maximized = "true";
+        } else {
+          win.style.left = win.dataset.prevLeft;
+          win.style.top = win.dataset.prevTop;
+          win.style.width = win.dataset.prevWidth;
+          win.style.height = win.dataset.prevHeight;
+          win.dataset.maximized = "false";
+        }
+      }
+
+      function addTaskbarEntry(id, title) {
+        const pill = document.createElement("div");
+        pill.className = "taskbar-app-pill active";
+        pill.dataset.id = id;
+        pill.textContent = title;
+        pill.addEventListener("click", () => {
+          const win = windows.get(id)?.el;
+          if (!win) return;
+          if (win.style.display === "none") {
+            win.style.display = "flex";
+          }
+          focusWindow(win);
+        });
+        taskbarApps.appendChild(pill);
+      }
+
+      // Dragging
+      function initWindowDrag(win) {
+        const header = win.querySelector(".window-header");
+        let isDragging = false;
+        let startX, startY, startLeft, startTop;
+
+        header.addEventListener("mousedown", (e) => {
+          if (e.target.closest(".window-dots") || e.target.closest(".window-actions")) {
+            return;
+          }
+          isDragging = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          startLeft = parseInt(win.style.left, 10);
+          startTop = parseInt(win.style.top, 10);
+          focusWindow(win);
+          document.body.style.userSelect = "none";
+        });
+
+        window.addEventListener("mousemove", (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          win.style.left = startLeft + dx + "px";
+          win.style.top = startTop + dy + "px";
+        });
+
+        window.addEventListener("mouseup", () => {
+          isDragging = false;
+          document.body.style.userSelect = "";
+        });
+      }
+
+      // Resizing
+      function initWindowResize(win) {
+        const handle = win.querySelector(".window-resize-handle");
+        let isResizing = false;
+        let startX, startY, startWidth, startHeight;
+
+        handle.addEventListener("mousedown", (e) => {
+          e.stopPropagation();
+          isResizing = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          startWidth = parseInt(getComputedStyle(win).width, 10);
+          startHeight = parseInt(getComputedStyle(win).height, 10);
+          document.body.style.userSelect = "none";
+        });
+
+        window.addEventListener("mousemove", (e) => {
+          if (!isResizing) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          win.style.width = Math.max(260, startWidth + dx) + "px";
+          win.style.height = Math.max(200, startHeight + dy) + "px";
+        });
+
+        window.addEventListener("mouseup", () => {
+          isResizing = false;
+          document.body.style.userSelect = "";
+        });
+      }
+
+      // Window controls
+      function initWindowControls(win) {
+        const header = win.querySelector(".window-header");
+        header.addEventListener("click", (e) => {
+          const action = e.target.dataset.action;
+          if (!action) return;
+          if (action === "close") {
+            closeWindow(win);
+          } else if (action === "minimize") {
+            minimizeWindow(win);
+          } else if (action === "maximize") {
+            maximizeWindow(win);
+          } else if (action === "pin") {
+            // simple visual toggle
+            const btn = e.target;
+            const pinned = btn.dataset.pinned === "true";
+            btn.dataset.pinned = pinned ? "false" : "true";
+            btn.textContent = pinned ? "📌" : "📍";
+          }
+        });
+
+        win.addEventListener("mousedown", () => focusWindow(win));
+      }
+
+      // App initialisation
+      function initApp(appId, body, status, win) {
+        switch (appId) {
+          case "setup":
+            initSetupApp(body, status);
+            break;
+          case "terminal":
+            initTerminalApp(body, status);
+            break;
+          case "explorer":
+            initExplorerApp(body, status);
+            break;
+          case "upload":
+            initUploadApp(body, status);
+            break;
+          case "media":
+            initMediaApp(body, status);
+            break;
+          case "notepad":
+            initNotepadApp(body, status, win);
+            break;
+          case "browser":
+            initBrowserApp(body, status);
+            break;
+        }
+      }
+
+      // Setup / system info app
+      function initSetupApp(body, status) {
+        const ua = navigator.userAgent;
+        const platform = navigator.platform;
+        const lang = navigator.language;
+        const cores = navigator.hardwareConcurrency || "n/a";
+        const mem = navigator.deviceMemory || "n/a";
+
+        body.innerHTML = `
+          <div class="setup-grid">
+            <div class="setup-card">
+              <div class="setup-title">System overview</div>
+              <div class="setup-row"><span>prismOS build</span><span>Single-file demo</span></div>
+              <div class="setup-row"><span>Runtime</span><span>Browser sandbox</span></div>
+              <div class="setup-row"><span>Platform</span><span>${platform}</span></div>
+              <div class="setup-row"><span>Language</span><span>${lang}</span></div>
+              <div class="setup-row"><span>CPU threads</span><span>${cores}</span></div>
+              <div class="setup-row"><span>Approx. RAM</span><span>${mem} GB</span></div>
+              <div class="setup-row"><span>User agent</span><span style="max-width: 220px; text-align:right; word-break:break-all;">${ua}</span></div>
+              <div class="setup-actions">
+                <button class="btn" data-action="open-terminal">Open Terminal</button>
+                <button class="btn" data-action="open-explorer">Open Files</button>
+                <button class="btn" data-action="open-browser">Open Browser</button>
+              </div>
+            </div>
+            <div class="setup-card">
+              <div class="setup-title">Status</div>
+              <div class="setup-badge">
+                <div class="setup-badge-dot"></div>
+                prismOS is running
+              </div>
+              <div style="font-size:11px; margin-top:6px;">
+                This is a minimal "web OS" built entirely in one HTML file.
+                You can drag, resize, and open multiple apps at once.
+              </div>
+              <div style="font-size:11px; margin-top:6px;">
+                Ideal for GitHub demos: just drop this file into a repo or GitHub Pages and open it in a browser.
+              </div>
+            </div>
+          </div>
+        `;
+
+        body.querySelector('[data-action="open-terminal"]').onclick = () =>
+          openApp("terminal");
+        body.querySelector('[data-action="open-explorer"]').onclick = () =>
+          openApp("explorer");
+        body.querySelector('[data-action="open-browser"]').onclick = () =>
+          openApp("browser");
+
+        status.textContent = "System ready";
+      }
+
+      // Terminal app
+      function initTerminalApp(body, status) {
+        body.innerHTML = `
+          <div class="terminal">
+            <div class="terminal-output"></div>
+            <div class="terminal-line">
+              <span class="terminal-prompt">prismOS:~$</span>
+              <input class="terminal-input" autocomplete="off" />
+            </div>
+          </div>
+        `;
+        const output = body.querySelector(".terminal-output");
+        const input = body.querySelector(".terminal-input");
+
+        function print(text) {
+          const line = document.createElement("div");
+          line.textContent = text;
+          output.appendChild(line);
+          output.scrollTop = output.scrollHeight;
+        }
+
+        function runCommand(cmd) {
+          const [base, ...args] = cmd.trim().split(/\s+/);
+          switch (base) {
+            case "":
+              break;
+            case "help":
+              print("Available commands: help, about, clear, echo, date, apps, open <app>, github");
+              break;
+            case "about":
+              print("prismOS - single-file HTML desktop. Drag windows, open apps, and explore.");
+              break;
+            case "clear":
+              output.innerHTML = "";
+              break;
+            case "echo":
+              print(args.join(" "));
+              break;
+            case "date":
+              print(new Date().toString());
+              break;
+            case "apps":
+              print("Apps: setup, terminal, explorer, upload, media, notepad, browser");
+              break;
+            case "open":
+              if (!args[0]) {
+                print("Usage: open <app>");
+              } else {
+                openApp(args[0]);
+                print(`Opening app: ${args[0]}`);
+              }
+              break;
+            case "github":
+              print("Tip: Commit this file directly to GitHub and open it with GitHub Pages.");
+              break;
+            default:
+              print(`Command not found: ${base}`);
+          }
+        }
+
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            const cmd = input.value;
+            print("prismOS:~$ " + cmd);
+            runCommand(cmd);
+            input.value = "";
+          }
+        });
+
+        input.focus();
+        status.textContent = "Type 'help' for commands";
+      }
+
+      // File explorer app (virtual)
+      function initExplorerApp(body, status) {
+        const files = [
+          { name: "readme.txt", type: "text", size: "1.2 KB" },
+          { name: "demo.html", type: "code", size: "8.4 KB" },
+          { name: "wallpaper.png", type: "image", size: "320 KB" },
+          { name: "song.mp3", type: "audio", size: "4.1 MB" },
+          { name: "video.mp4", type: "video", size: "12.7 MB" },
+          { name: "notes.md", type: "text", size: "3.3 KB" },
+        ];
+
+        body.innerHTML = `
+          <div class="explorer-layout">
+            <div class="explorer-sidebar">
+              <div class="explorer-sidebar-title">Quick access</div>
+              <div class="explorer-sidebar-item active" data-path="home"><span>🏠</span> Home</div>
+              <div class="explorer-sidebar-item" data-path="documents"><span>📄</span> Documents</div>
+              <div class="explorer-sidebar-item" data-path="media"><span>🎧</span> Media</div>
+              <div class="explorer-sidebar-item" data-path="system"><span>🧩</span> System</div>
+            </div>
+            <div class="explorer-main">
+              <div class="explorer-toolbar">
+                <div class="explorer-path" id="explorer-path">/home</div>
+                <div style="display:flex; gap:4px;">
+                  <button class="btn" data-action="open-upload">Upload</button>
+                  <button class="btn" data-action="open-media">Media</button>
+                </div>
+              </div>
+              <div class="explorer-grid" id="explorer-grid"></div>
+            </div>
+          </div>
+        `;
+
+        const pathEl = body.querySelector("#explorer-path");
+        const gridEl = body.querySelector("#explorer-grid");
+
+        function renderFiles(path) {
+          pathEl.textContent = "/" + path;
+          gridEl.innerHTML = "";
+          files.forEach((f) => {
+            const item = document.createElement("div");
+            item.className = "explorer-item";
+            item.innerHTML = `
+              <div class="explorer-item-icon">${
+                f.type === "text"
+                  ? "📄"
+                  : f.type === "code"
+                  ? "💻"
+                  : f.type === "image"
+                  ? "🖼️"
+                  : f.type === "audio"
+                  ? "🎵"
+                  : f.type === "video"
+                  ? "🎬"
+                  : "📦"
+              }</div>
+              <div class="explorer-item-name">${f.name}</div>
+              <div class="explorer-item-meta">${f.type} • ${f.size}</div>
+            `;
+            item.addEventListener("dblclick", () => {
+              if (f.type === "text" || f.type === "code") {
+                openApp("notepad");
+              } else if (["audio", "video", "image"].includes(f.type)) {
+                openApp("media");
+              }
+            });
+            gridEl.appendChild(item);
+          });
+        }
+
+        renderFiles("home");
+
+        body.querySelectorAll(".explorer-sidebar-item").forEach((item) => {
+          item.addEventListener("click", () => {
+            body
+              .querySelectorAll(".explorer-sidebar-item")
+              .forEach((i) => i.classList.remove("active"));
+            item.classList.add("active");
+            renderFiles(item.dataset.path);
+          });
+        });
+
+        body.querySelector('[data-action="open-upload"]').onclick = () =>
+          openApp("upload");
+        body.querySelector('[data-action="open-media"]').onclick = () =>
+          openApp("media");
+
+        status.textContent = "Virtual file system (demo only)";
+      }
+
+      // Upload app
+      function initUploadApp(body, status) {
+        body.innerHTML = `
+          <div class="upload-layout">
+            <div class="upload-drop" id="upload-drop">
+              <div>
+                <div style="font-size:18px; margin-bottom:4px;">📤</div>
+                <div>Drop files here or click to select</div>
+                <div style="font-size:11px; opacity:0.8; margin-top:4px;">Files are kept in memory only (no upload).</div>
+                <input type="file" id="upload-input" multiple style="display:none;" />
+              </div>
+            </div>
+            <div class="upload-list" id="upload-list">
+              <div style="opacity:0.7;">No files yet.</div>
+            </div>
+          </div>
+        `;
+
+        const drop = body.querySelector("#upload-drop");
+        const input = body.querySelector("#upload-input");
+        const list = body.querySelector("#upload-list");
+
+        let files = [];
+
+        function renderList() {
+          list.innerHTML = "";
+          if (!files.length) {
+            list.innerHTML = '<div style="opacity:0.7;">No files yet.</div>';
+            return;
+          }
+          files.forEach((f) => {
+            const item = document.createElement("div");
+            item.className = "upload-item";
+            item.innerHTML = `
+              <div class="upload-item-name">${f.name}</div>
+              <div style="opacity:0.7;">${(f.size / 1024).toFixed(1)} KB</div>
+            `;
+            list.appendChild(item);
+          });
+        }
+
+        function handleFiles(fileList) {
+          files = files.concat(Array.from(fileList));
+          renderList();
+          status.textContent = `${files.length} file(s) in memory`;
+        }
+
+        drop.addEventListener("click", () => input.click());
+
+        drop.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          drop.style.borderColor = "rgba(108, 92, 231, 0.8)";
+        });
+
+        drop.addEventListener("dragleave", (e) => {
+          e.preventDefault();
+          drop.style.borderColor = "rgba(255, 255, 255, 0.25)";
+        });
+
+        drop.addEventListener("drop", (e) => {
+          e.preventDefault();
+          drop.style.borderColor = "rgba(255, 255, 255, 0.25)";
+          if (e.dataTransfer.files.length) {
+            handleFiles(e.dataTransfer.files);
+          }
+        });
+
+        input.addEventListener("change", () => {
+          if (input.files.length) {
+            handleFiles(input.files);
+          }
+        });
+
+        status.textContent = "Files stay in memory only";
+      }
+
+      // Media player app
+      function initMediaApp(body, status) {
+        body.innerHTML = `
+          <div class="media-layout">
+            <div class="media-main">
+              <div style="font-size:11px; margin-bottom:4px;">Now playing</div>
+              <video id="media-video" controls></video>
+              <audio id="media-audio" controls style="display:none;"></audio>
+              <div class="media-drop" id="media-drop">
+                <div>
+                  <div style="font-size:18px; margin-bottom:4px;">🎬</div>
+                  <div>Drop audio/video files here or click to select</div>
+                  <div style="font-size:11px; opacity:0.8; margin-top:4px;">Files are not uploaded; they play locally.</div>
+                  <input type="file" id="media-input" accept="audio/*,video/*" multiple style="display:none;" />
+                </div>
+              </div>
+            </div>
+            <div class="media-side">
+              <div style="font-size:11px; margin-bottom:4px;">Playlist</div>
+              <div class="media-playlist" id="media-playlist"></div>
+            </div>
+          </div>
+        `;
+
+        const drop = body.querySelector("#media-drop");
+        const input = body.querySelector("#media-input");
+        const playlistEl = body.querySelector("#media-playlist");
+        const video = body.querySelector("#media-video");
+        const audio = body.querySelector("#media-audio");
+
+        let playlist = [];
+        let currentIndex = -1;
+
+        function renderPlaylist() {
+          playlistEl.innerHTML = "";
+          if (!playlist.length) {
+            playlistEl.innerHTML =
+              '<div style="opacity:0.7;">No media yet. Add some files.</div>';
+            return;
+          }
+          playlist.forEach((item, idx) => {
+            const el = document.createElement("div");
+            el.className = "media-item" + (idx === currentIndex ? " active" : "");
+            el.innerHTML = `
+              <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${
+                item.file.name
+              }</div>
+              <div style="opacity:0.7;">${item.type}</div>
+            `;
+            el.addEventListener("click", () => playIndex(idx));
+            playlistEl.appendChild(el);
+          });
+        }
+
+        function playIndex(idx) {
+          if (idx < 0 || idx >= playlist.length) return;
+          currentIndex = idx;
+          const item = playlist[idx];
+          const url = URL.createObjectURL(item.file);
+
+          if (item.type === "video") {
+            audio.pause();
+            audio.style.display = "none";
+            video.style.display = "block";
+            video.src = url;
+            video.play();
+          } else {
+            video.pause();
+            video.style.display = "none";
+            audio.style.display = "block";
+            audio.src = url;
+            audio.play();
+          }
+
+          renderPlaylist();
+          status.textContent = "Playing: " + item.file.name;
+        }
+
+        function handleFiles(fileList) {
+          const arr = Array.from(fileList).filter((f) =>
+            /^audio|video/.test(f.type)
+          );
+          if (!arr.length) return;
+          playlist = playlist.concat(
+            arr.map((f) => ({
+              file: f,
+              type: f.type.startsWith("video") ? "video" : "audio",
+            }))
+          );
+          if (currentIndex === -1) currentIndex = 0;
+          renderPlaylist();
+          playIndex(currentIndex);
+        }
+
+        drop.addEventListener("click", () => input.click());
+
+        drop.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          drop.style.borderColor = "rgba(108, 92, 231, 0.8)";
+        });
+
+        drop.addEventListener("dragleave", (e) => {
+          e.preventDefault();
+          drop.style.borderColor = "rgba(255, 255, 255, 0.25)";
+        });
+
+        drop.addEventListener("drop", (e) => {
+          e.preventDefault();
+          drop.style.borderColor = "rgba(255, 255, 255, 0.25)";
+          if (e.dataTransfer.files.length) {
+            handleFiles(e.dataTransfer.files);
+          }
+        });
+
+        input.addEventListener("change", () => {
+          if (input.files.length) {
+            handleFiles(input.files);
+          }
+        });
+
+        status.textContent = "Local media player";
+      }
+
+      // Notepad app
+      function initNotepadApp(body, status, win) {
+        const storageKey = "prismOS-notepad";
+        const saved = localStorage.getItem(storageKey) || "";
+
+        body.innerHTML = `
+          <div class="notepad-toolbar">
+            <button class="btn" data-action="save">Save</button>
+            <button class="btn" data-action="clear">Clear</button>
+            <button class="btn" data-action="insert-time">Insert time</button>
+          </div>
+          <textarea class="notepad-textarea">${saved}</textarea>
+        `;
+
+        const textarea = body.querySelector(".notepad-textarea");
+
+        body.querySelector('[data-action="save"]').onclick = () => {
+          localStorage.setItem(storageKey, textarea.value);
+          status.textContent = "Saved to localStorage";
+        };
+
+        body.querySelector('[data-action="clear"]').onclick = () => {
+          if (confirm("Clear all text?")) {
+            textarea.value = "";
+            localStorage.removeItem(storageKey);
+            status.textContent = "Cleared";
+          }
+        };
+
+        body.querySelector('[data-action="insert-time"]').onclick = () => {
+          const time = new Date().toString();
+          textarea.value += (textarea.value ? "\n" : "") + time;
+        };
+
+        textarea.addEventListener("input", () => {
+          status.textContent = "Unsaved changes";
+        });
+
+        status.textContent = "Autosave available via Save button";
+      }
+
+      // Browser app
+      function initBrowserApp(body, status) {
+        body.innerHTML = `
+          <div class="browser-layout">
+            <div class="browser-toolbar">
+              <button class="btn" data-action="back">←</button>
+              <button class="btn" data-action="forward">→</button>
+              <button class="btn" data-action="home">🏠</button>
+              <input class="browser-url" value="https://example.com" />
+              <button class="btn" data-action="go">Go</button>
+            </div>
+            <div class="browser-iframe">
+              <iframe sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+            </div>
+          </div>
+        `;
+
+        const urlInput = body.querySelector(".browser-url");
+        const iframe = body.querySelector("iframe");
+
+        function load(url) {
+          if (!/^https?:\/\//i.test(url)) {
+            url = "https://" + url;
+          }
+          iframe.src = url;
+          urlInput.value = url;
+          status.textContent = "Loading " + url;
+        }
+
+        body.querySelector('[data-action="home"]').onclick = () =>
+          load("https://example.com");
+        body.querySelector('[data-action="go"]').onclick = () =>
+          load(urlInput.value);
+
+        urlInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") load(urlInput.value);
+        });
+
+        // Back/forward are limited in sandboxed iframe; we just call history
+        body.querySelector('[data-action="back"]').onclick = () => {
+          try {
+            iframe.contentWindow.history.back();
+          } catch (e) {}
+        };
+        body.querySelector('[data-action="forward"]').onclick = () => {
+          try {
+            iframe.contentWindow.history.forward();
+          } catch (e) {}
+        };
+
+        load("https://example.com");
+      }
+
+      // App launcher
+      function openApp(appId) {
+        // Always open a new window; you can change this to reuse if you want
+        switch (appId) {
+          case "setup":
+            return createWindow("setup", { width: 640, height: 340 });
+          case "terminal":
+            return createWindow("terminal", { width: 520, height: 260 });
+          case "explorer":
+            return createWindow("explorer", { width: 640, height: 360 });
+          case "upload":
+            return createWindow("upload", { width: 520, height: 280 });
+          case "media":
+            return createWindow("media", { width: 640, height: 360 });
+          case "notepad":
+            return createWindow("notepad", { width: 520, height: 320 });
+          case "browser":
+            return createWindow("browser", { width: 720, height: 380 });
+          default:
+            return createWindow(appId);
+        }
+      }
+
+      // Desktop icon clicks
+      document.querySelectorAll(".desktop-icon").forEach((icon) => {
+        icon.addEventListener("dblclick", () => {
+          const appId = icon.dataset.app;
+          openApp(appId);
+        });
+      });
+
+      // Taskbar quick buttons
+      document.getElementById("btn-show-setup").onclick = () => openApp("setup");
+      document.getElementById("btn-new-terminal").onclick = () =>
+        openApp("terminal");
+    })();
+  </script>
+</body>
+</html>
